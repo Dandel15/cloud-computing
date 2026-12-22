@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SecuPass - Analizador y Generador de Contraseñas</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --accent: #38bdf8;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --weak: #ef4444;
+      --med: #f59e0b;
+      --strong: #22c55e;
+    }
+    * { box-sizing: border-box; font-family: 'Segoe UI', system-ui, sans-serif; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: linear-gradient(135deg, #0f172a 0%, #1e1b4b 100%);
+      color: var(--text);
+      padding: 20px;
+    }
+    .container {
+      width: 100%;
+      max-width: 480px;
+      background: var(--card);
+      padding: 28px;
+      border-radius: 16px;
+      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.4);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+    h1 { margin: 0 0 6px; font-size: 1.5rem; color: var(--accent); }
+    p.subtitle { margin: 0 0 20px; font-size: 0.9rem; color: var(--muted); }
+    label { display: block; font-size: 0.85rem; margin-bottom: 6px; color: var(--muted); }
+    input[type="text"] {
+      width: 100%;
+      padding: 12px;
+      border-radius: 8px;
+      border: 1px solid #334155;
+      background: #0f172a;
+      color: var(--text);
+      font-size: 1rem;
+      margin-bottom: 12px;
+    }
+    .strength-bar {
+      height: 8px;
+      border-radius: 4px;
+      background: #334155;
+      overflow: hidden;
+      margin-bottom: 8px;
+    }
+    .strength-fill { height: 100%; width: 0%; transition: width 0.3s, background 0.3s; }
+    .status { font-size: 0.9rem; font-weight: 600; margin-bottom: 18px; }
+    .controls {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 16px;
+      font-size: 0.88rem;
+    }
+    .range-group { grid-column: span 2; }
+    input[type="range"] { width: 100%; }
+    button {
+      width: 100%;
+      padding: 12px;
+      border: none;
+      border-radius: 8px;
+      background: var(--accent);
+      color: #0f172a;
+      font-weight: 700;
+      font-size: 0.95rem;
+      cursor: pointer;
+      transition: opacity 0.2s;
+    }
+    button:hover { opacity: 0.9; }
+    button.secondary {
+      background: #334155;
+      color: var(--text);
+      margin-top: 8px;
+    }
+    footer {
+      margin-top: 20px;
+      padding-top: 12px;
+      border-top: 1px solid rgba(255, 255, 255, 0.08);
+      font-size: 0.78rem;
+      color: var(--muted);
+      text-align: center;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>SecuPass Cloud</h1>
+    <p class="subtitle">Analizador y generador de contraseñas desplegado en la nube (PaaS)</p>
+
+    <label for="passwordInput">Escribe o genera una contraseña para evaluarla:</label>
+    <input type="text" id="passwordInput" placeholder="Ej: M!Clav3#2026" oninput="evaluar()" />
+
+    <div class="strength-bar"><div class="strength-fill" id="bar"></div></div>
+    <div class="status" id="statusText">Nivel: Esperando entrada...</div>
+
+    <div class="controls">
+      <div class="range-group">
+        <label for="lengthRange">Longitud: <strong id="lenVal">16</strong> caracteres</label>
+        <input type="range" id="lengthRange" min="8" max="32" value="16" oninput="document.getElementById('lenVal').innerText = this.value" />
+      </div>
+      <label><input type="checkbox" id="chkUpper" checked /> Mayúsculas</label>
+      <label><input type="checkbox" id="chkNums" checked /> Números</label>
+      <label><input type="checkbox" id="chkSyms" checked /> Símbolos</label>
+    </div>
+
+    <button onclick="generar()">Generar Contraseña Segura</button>
+    <button class="secondary" onclick="copiar()">Copiar al Portapapeles</button>
+  </div>
+
+  <script>
+    function evaluar() {
+      const pwd = document.getElementById('passwordInput').value;
+      const bar = document.getElementById('bar');
+      const status = document.getElementById('statusText');
+      if (!pwd) {
+        bar.style.width = '0%';
+        status.innerText = 'Nivel: Esperando entrada...';
+        status.style.color = '#94a3b8';
+        return;
+      }
+      let score = 0;
+      if (pwd.length >= 8) score++;
+      if (pwd.length >= 12) score++;
+      if (/[A-Z]/.test(pwd)) score++;
+      if (/[0-9]/.test(pwd)) score++;
+      if (/[^A-Za-z0-9]/.test(pwd)) score++;
+
+      const niveles = [
+        { w: '20%', t: 'Muy débil', c: '#ef4444' },
+        { w: '40%', t: 'Débil', c: '#ef4444' },
+        { w: '60%', t: 'Media', c: '#f59e0b' },
+        { w: '80%', t: 'Fuerte', c: '#22c55e' },
+        { w: '100%', t: 'Muy fuerte', c: '#22c55e' }
+      ];
+      const n = niveles[Math.max(0, score - 1)];
+      bar.style.width = n.w;
+      bar.style.background = n.c;
+      status.innerText = `Nivel: ${n.t} (${pwd.length} caracteres)`;
+      status.style.color = n.c;
+    }
+
+    function generar() {
+      const len = parseInt(document.getElementById('lengthRange').value, 10);
+      let chars = 'abcdefghijklmnopqrstuvwxyz';
+      if (document.getElementById('chkUpper').checked) chars += 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+      if (document.getElementById('chkNums').checked) chars += '0123456789';
+      if (document.getElementById('chkSyms').checked) chars += '!@#$%^&*()_+-=[]{}|;:,.?';
+
+      let res = '';
+      for (let i = 0; i < len; i++) {
+        res += chars.charAt(Math.floor(Math.random() * chars.length));
+      }
+      document.getElementById('passwordInput').value = res;
+      evaluar();
+    }
+
+    function copiar() {
+      const val = document.getElementById('passwordInput').value;
+      if (!val) return alert('Primero escribe o genera una contraseña.');
+      navigator.clipboard.writeText(val);
+      alert('Contraseña copiada al portapapeles.');
+    }
+  </script>
+</body>
+</html>
